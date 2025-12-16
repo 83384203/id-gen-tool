@@ -8,55 +8,129 @@ import {
   Globe, 
   CheckCircle,
   FileSpreadsheet,
-  Settings
+  Settings,
+  AlertTriangle
 } from 'lucide-react';
 
-// --- DATA SOURCE (模拟数据) ---
+// --- ENHANCED DATA SOURCE (精确匹配数据库) ---
 
-const US_TAX_FREE_STATES = [
-  { code: 'DE', name: 'Delaware', zipPrefix: ['197', '198', '199'] },
-  { code: 'OR', name: 'Oregon', zipPrefix: ['970', '971', '972', '973', '974'] },
-  { code: 'NH', name: 'New Hampshire', zipPrefix: ['030', '031', '032', '033'] },
-  { code: 'MT', name: 'Montana', zipPrefix: ['590', '591', '592'] },
-  { code: 'AK', name: 'Alaska', zipPrefix: ['995', '996', '997'] }
-];
-
-const US_NORMAL_STATES = [
-  { code: 'CA', name: 'California', zipPrefix: ['900', '902', '941'] },
-  { code: 'NY', name: 'New York', zipPrefix: ['100', '112', '103'] },
-  { code: 'TX', name: 'Texas', zipPrefix: ['750', '770', '733'] },
-  { code: 'FL', name: 'Florida', zipPrefix: ['331', '320', '328'] },
-  { code: 'WA', name: 'Washington', zipPrefix: ['980', '981', '990'] }
-];
+// 结构优化：州 -> 城市 -> 真实有效邮编列表
+const US_LOCATIONS = {
+  taxFree: [
+    {
+      code: 'DE', name: 'Delaware',
+      cities: [
+        { name: 'Wilmington', zips: ['19801', '19802', '19803', '19804', '19805', '19806', '19808'] },
+        { name: 'Newark', zips: ['19702', '19711', '19713', '19716', '19717'] },
+        { name: 'Dover', zips: ['19901', '19904'] },
+        { name: 'Bear', zips: ['19701'] },
+        { name: 'Middletown', zips: ['19709'] }
+      ]
+    },
+    {
+      code: 'OR', name: 'Oregon',
+      cities: [
+        { name: 'Portland', zips: ['97201', '97202', '97203', '97204', '97205', '97206', '97209'] },
+        { name: 'Salem', zips: ['97301', '97302', '97303', '97304'] },
+        { name: 'Eugene', zips: ['97401', '97402', '97403', '97404', '97405'] },
+        { name: 'Beaverton', zips: ['97005', '97006', '97007', '97008'] },
+        { name: 'Bend', zips: ['97701', '97702', '97703'] }
+      ]
+    },
+    {
+      code: 'NH', name: 'New Hampshire',
+      cities: [
+        { name: 'Manchester', zips: ['03101', '03102', '03103', '03104', '03109'] },
+        { name: 'Nashua', zips: ['03060', '03062', '03063', '03064'] },
+        { name: 'Concord', zips: ['03301', '03303'] },
+        { name: 'Dover', zips: ['03820'] },
+        { name: 'Portsmouth', zips: ['03801'] }
+      ]
+    },
+    {
+      code: 'MT', name: 'Montana',
+      cities: [
+        { name: 'Billings', zips: ['59101', '59102', '59105', '59106'] },
+        { name: 'Missoula', zips: ['59801', '59802', '59803', '59804'] },
+        { name: 'Great Falls', zips: ['59401', '59404', '59405'] },
+        { name: 'Bozeman', zips: ['59715', '59718'] }
+      ]
+    },
+    {
+      code: 'AK', name: 'Alaska',
+      cities: [
+        { name: 'Anchorage', zips: ['99501', '99502', '99503', '99504', '99507', '99508'] },
+        { name: 'Fairbanks', zips: ['99701', '99705', '99709'] },
+        { name: 'Juneau', zips: ['99801'] },
+        { name: 'Wasilla', zips: ['99654'] }
+      ]
+    }
+  ],
+  normal: [
+    {
+      code: 'CA', name: 'California',
+      cities: [
+        { name: 'Los Angeles', zips: ['90001', '90002', '90003', '90004', '90005', '90011', '90012'] },
+        { name: 'San Francisco', zips: ['94102', '94103', '94107', '94108', '94109', '94110'] },
+        { name: 'San Diego', zips: ['92101', '92102', '92103', '92104', '92105'] },
+        { name: 'San Jose', zips: ['95110', '95111', '95112', '95113'] }
+      ]
+    },
+    {
+      code: 'NY', name: 'New York',
+      cities: [
+        { name: 'New York', zips: ['10001', '10002', '10003', '10004', '10005', '10009'] },
+        { name: 'Brooklyn', zips: ['11201', '11203', '11204', '11205', '11206'] },
+        { name: 'Queens', zips: ['11354', '11355', '11365', '11374'] },
+        { name: 'Buffalo', zips: ['14201', '14202', '14203'] }
+      ]
+    },
+    {
+      code: 'TX', name: 'Texas',
+      cities: [
+        { name: 'Houston', zips: ['77002', '77003', '77004', '77005', '77006'] },
+        { name: 'Austin', zips: ['78701', '78702', '78703', '78704', '78705'] },
+        { name: 'Dallas', zips: ['75201', '75202', '75204', '75205'] },
+        { name: 'San Antonio', zips: ['78201', '78202', '78203', '78204'] }
+      ]
+    },
+    {
+      code: 'FL', name: 'Florida',
+      cities: [
+        { name: 'Miami', zips: ['33125', '33127', '33128', '33129', '33130'] },
+        { name: 'Orlando', zips: ['32801', '32803', '32804', '32805'] },
+        { name: 'Tampa', zips: ['33602', '33603', '33604', '33605'] },
+        { name: 'Jacksonville', zips: ['32202', '32204', '32205', '32206'] }
+      ]
+    },
+    {
+      code: 'WA', name: 'Washington',
+      cities: [
+        { name: 'Seattle', zips: ['98101', '98102', '98103', '98104', '98105', '98109'] },
+        { name: 'Tacoma', zips: ['98402', '98403', '98404', '98405'] },
+        { name: 'Spokane', zips: ['99201', '99202', '99203', '99204'] },
+        { name: 'Bellevue', zips: ['98004', '98005', '98006'] }
+      ]
+    }
+  ]
+};
 
 const DATA_SETS = {
   US: {
     lastNames: ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez'],
     maleNames: ['James', 'Robert', 'John', 'Michael', 'David', 'William', 'Richard', 'Joseph', 'Thomas', 'Charles'],
     femaleNames: ['Mary', 'Patricia', 'Jennifer', 'Linda', 'Elizabeth', 'Barbara', 'Susan', 'Jessica', 'Sarah', 'Karen'],
-    streets: ['Main St', 'High St', 'Broadway', 'Park Ave', 'Oak St', 'Pine St', 'Maple Ave', 'Cedar Ln', 'Elm St', 'Washington Blvd'],
-    cities: {
-      DE: ['Wilmington', 'Dover', 'Newark'],
-      OR: ['Portland', 'Salem', 'Eugene'],
-      NH: ['Manchester', 'Nashua', 'Concord'],
-      MT: ['Billings', 'Missoula', 'Great Falls'],
-      AK: ['Anchorage', 'Fairbanks', 'Juneau'],
-      CA: ['Los Angeles', 'San Francisco', 'San Diego'],
-      NY: ['New York', 'Brooklyn', 'Buffalo'],
-      TX: ['Houston', 'Austin', 'Dallas'],
-      FL: ['Miami', 'Orlando', 'Tampa'],
-      WA: ['Seattle', 'Tacoma', 'Spokane']
-    }
+    streets: ['Main St', 'High St', 'Broadway', 'Park Ave', 'Oak St', 'Pine St', 'Maple Ave', 'Cedar Ln', 'Elm St', 'Washington Blvd']
   },
   JP: {
     lastNames: ['佐藤 (Sato)', '鈴木 (Suzuki)', '高橋 (Takahashi)', '田中 (Tanaka)', '伊藤 (Ito)', '渡辺 (Watanabe)', '山本 (Yamamoto)'],
     maleNames: ['翔太 (Shota)', '拓哉 (Takuya)', '健太 (Kenta)', '大輔 (Daisuke)', '直樹 (Naoki)', '蓮 (Ren)', '浩 (Hiroshi)'],
     femaleNames: ['陽菜 (Hina)', '美咲 (Misaki)', 'さくら (Sakura)', '結衣 (Yui)', '愛 (Ai)', '葵 (Aoi)', '美月 (Mizuki)'],
     prefectures: [
-      { name: '東京都 (Tokyo)', cities: ['Shinjuku-ku', 'Shibuya-ku', 'Minato-ku', 'Chiyoda-ku'], zipBase: '100' },
-      { name: '大阪府 (Osaka)', cities: ['Osaka-shi', 'Sakai-shi', 'Toyonaka-shi'], zipBase: '530' },
-      { name: '北海道 (Hokkaido)', cities: ['Sapporo-shi', 'Asahikawa-shi', 'Hakodate-shi'], zipBase: '060' },
-      { name: '京都府 (Kyoto)', cities: ['Kyoto-shi', 'Uji-shi', 'Kameoka-shi'], zipBase: '600' }
+      { name: '東京都 (Tokyo)', cities: [{ name: 'Shinjuku-ku', zip: '160-0022' }, { name: 'Shibuya-ku', zip: '150-0002' }, { name: 'Minato-ku', zip: '105-0004' }, { name: 'Chiyoda-ku', zip: '100-0005' }] },
+      { name: '大阪府 (Osaka)', cities: [{ name: 'Osaka-shi', zip: '530-0001' }, { name: 'Sakai-shi', zip: '590-0077' }] },
+      { name: '北海道 (Hokkaido)', cities: [{ name: 'Sapporo-shi', zip: '060-0000' }, { name: 'Asahikawa-shi', zip: '070-0031' }] },
+      { name: '京都府 (Kyoto)', cities: [{ name: 'Kyoto-shi', zip: '600-8001' }, { name: 'Uji-shi', zip: '611-0021' }] }
     ],
     streets: ['1-chōme', '2-chōme', '3-chōme', 'Sakura-dori', 'Heiwa-dori']
   },
@@ -65,10 +139,9 @@ const DATA_SETS = {
     maleNames: ['민준 (Min-jun)', '서준 (Seo-jun)', '도현 (Do-hyun)', '예준 (Ye-jun)', '지훈 (Ji-hoon)', '준서 (Jun-seo)'],
     femaleNames: ['서연 (Seo-yeon)', '지우 (Ji-woo)', '서현 (Seo-hyun)', '민서 (Min-seo)', '하은 (Ha-eun)', '윤서 (Yun-seo)'],
     provinces: [
-      { name: 'Seoul', cities: ['Gangnam-gu', 'Mapo-gu', 'Songpa-gu', 'Yongsan-gu'], zipBase: '04' },
-      { name: 'Busan', cities: ['Haeundae-gu', 'Busanjin-gu', 'Dongnae-gu'], zipBase: '48' },
-      { name: 'Incheon', cities: ['Yeonsu-gu', 'Bupyeong-gu'], zipBase: '21' },
-      { name: 'Gyeonggi-do', cities: ['Suwon-si', 'Seongnam-si', 'Yongin-si'], zipBase: '16' }
+      { name: 'Seoul', cities: [{ name: 'Gangnam-gu', zip: '06000' }, { name: 'Mapo-gu', zip: '04000' }, { name: 'Songpa-gu', zip: '05500' }, { name: 'Yongsan-gu', zip: '04300' }] },
+      { name: 'Busan', cities: [{ name: 'Haeundae-gu', zip: '48000' }, { name: 'Busanjin-gu', zip: '47000' }] },
+      { name: 'Incheon', cities: [{ name: 'Yeonsu-gu', zip: '21900' }, { name: 'Bupyeong-gu', zip: '21300' }] }
     ],
     streets: ['Gangnam-daero', 'Teheran-ro', 'Sejong-daero', 'Hakdong-ro', 'Olympic-ro']
   },
@@ -77,10 +150,10 @@ const DATA_SETS = {
     maleNames: ['家豪 (Chia-hao)', '志明 (Chih-ming)', '俊傑 (Chun-chieh)', '承恩 (Cheng-en)', '冠宇 (Kuan-yu)'],
     femaleNames: ['雅婷 (Ya-ting)', '怡君 (Yi-chun)', '淑芬 (Shu-fen)', '詩涵 (Shih-han)', '宜靜 (Yi-ching)'],
     regions: [
-      { name: 'Taipei City', districts: ['Xinyi Dist', 'Da’an Dist', 'Zhongshan Dist'], zipBase: '110' },
-      { name: 'New Taipei City', districts: ['Banqiao Dist', 'Xinzhuang Dist', 'Sanchong Dist'], zipBase: '220' },
-      { name: 'Taichung City', districts: ['Xitun Dist', 'Beitun Dist'], zipBase: '407' },
-      { name: 'Kaohsiung City', districts: ['Zuoying Dist', 'Sanmin Dist'], zipBase: '813' }
+      { name: 'Taipei City', districts: [{name: 'Xinyi Dist', zip: '110'}, {name: 'Da’an Dist', zip: '106'}, {name: 'Zhongshan Dist', zip: '104'}] },
+      { name: 'New Taipei City', districts: [{name: 'Banqiao Dist', zip: '220'}, {name: 'Xinzhuang Dist', zip: '242'}, {name: 'Sanchong Dist', zip: '241'}] },
+      { name: 'Taichung City', districts: [{name: 'Xitun Dist', zip: '407'}, {name: 'Beitun Dist', zip: '406'}] },
+      { name: 'Kaohsiung City', districts: [{name: 'Zuoying Dist', zip: '813'}, {name: 'Sanmin Dist', zip: '807'}] }
     ],
     streets: ['Zhongzheng Rd', 'Xinyi Rd', 'Ren\'ai Rd', 'Heping E Rd', 'Nanjing W Rd']
   },
@@ -131,39 +204,55 @@ const generateAddress = (country, usTaxFree) => {
   let state = '', city = '', street = '', zip = '', detail = '';
 
   if (country === 'US') {
-    const statePool = usTaxFree ? US_TAX_FREE_STATES : [...US_TAX_FREE_STATES, ...US_NORMAL_STATES];
+    // 美国地址：使用增强版数据
+    const statePool = usTaxFree ? US_LOCATIONS.taxFree : [...US_LOCATIONS.taxFree, ...US_LOCATIONS.normal];
     const selectedState = getRandomItem(statePool);
+    
+    // 随机选该州的一个城市
+    const selectedCityData = getRandomItem(selectedState.cities);
+    
+    // 从该城市的真实邮编列表中选一个
+    const realZip = getRandomItem(selectedCityData.zips);
+
     state = `${selectedState.name} (${selectedState.code})`;
-    const stateCities = data.cities[selectedState.code] || ['Springfield', 'Franklin', 'Clinton'];
-    city = getRandomItem(stateCities);
+    city = selectedCityData.name;
+    zip = realZip; // 使用真实匹配的邮编
     street = `${getRandomInt(1, 9999)} ${getRandomItem(data.streets)}`;
-    zip = `${getRandomItem(selectedState.zipPrefix)}${getRandomInt(10, 99)}`;
     detail = `Apt ${getRandomInt(1, 200)}`;
+
   } else if (country === 'JP') {
     const pref = getRandomItem(data.prefectures);
     state = pref.name;
-    city = getRandomItem(pref.cities);
+    const selectedCity = getRandomItem(pref.cities);
+    city = selectedCity.name;
+    // 使用基本真实邮编后缀（稍微随机化最后2位以防重复，但前5位保持真实）
+    // 简化处理：直接使用数据中的基准邮编
+    zip = `〒${selectedCity.zip}`; 
     const chome = getRandomInt(1, 6);
     const block = getRandomInt(1, 30);
     const bldg = getRandomInt(1, 20);
     street = `${getRandomItem(data.streets)}`;
     detail = `${chome}-${block}-${bldg}`;
-    zip = `〒${pref.zipBase}-${getRandomInt(1000, 9999)}`;
+
   } else if (country === 'KR') {
     const prov = getRandomItem(data.provinces);
     state = prov.name;
-    city = getRandomItem(prov.cities);
+    const selectedCity = getRandomItem(prov.cities);
+    city = selectedCity.name;
+    zip = selectedCity.zip; // 真实邮编
     street = `${getRandomItem(data.streets)} ${getRandomInt(1, 200)}gil`;
     detail = `Bldg ${getRandomInt(100, 200)}, Rm ${getRandomInt(101, 1500)}`;
-    zip = `${prov.zipBase}${getRandomInt(100, 999)}`;
+
   } else if (country === 'TW') {
     const reg = getRandomItem(data.regions);
     state = reg.name;
-    city = getRandomItem(reg.districts);
+    const dist = getRandomItem(reg.districts);
+    city = dist.name;
+    zip = dist.zip; // 真实3码邮编
     const sec = getRandomInt(1, 5);
     street = `${getRandomItem(data.streets)} Sec. ${sec}`;
     detail = `No. ${getRandomInt(1, 500)}, Floor ${getRandomInt(2, 20)}`;
-    zip = `${reg.zipBase}`;
+
   } else if (country === 'HK') {
     const reg = getRandomItem(data.regions);
     state = reg.name; 
@@ -171,12 +260,14 @@ const generateAddress = (country, usTaxFree) => {
     street = getRandomItem(data.streets);
     detail = `Block ${String.fromCharCode(65 + getRandomInt(0, 5))}, Floor ${getRandomInt(1, 40)}, Flat ${getRandomInt(1, 8)}`;
     zip = '999077'; 
+
   } else if (country === 'SG') {
     state = 'Singapore';
     const reg = getRandomItem(data.regions);
     city = getRandomItem(reg.districts);
     street = getRandomItem(data.streets);
     detail = `Blk ${getRandomInt(100, 900)}, #${getRandomInt(2, 30)}-${getRandomInt(100, 999)}`;
+    // SG邮编前两位是区号，这里简化模拟，实际应用中SG邮编和街道强绑定，较难完全模拟
     zip = `${getRandomInt(10, 80)}${getRandomInt(1000, 9999)}`;
   }
 
@@ -280,7 +371,12 @@ export default function App() {
             <Globe className="w-8 h-8 text-blue-600" />
             <h1 className="text-3xl font-bold text-slate-900">虚拟身份生成器</h1>
           </div>
-          <p className="text-slate-500">美国免税州 / 港台日韩 / 真实格式地址</p>
+          <p className="text-slate-500">
+            <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">
+               Plus
+            </span>
+            &nbsp; 精确匹配真实邮政编码
+          </p>
         </header>
 
         {/* Controls */}
